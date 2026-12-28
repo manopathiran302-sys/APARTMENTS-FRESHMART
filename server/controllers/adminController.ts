@@ -43,6 +43,7 @@ export const getAdminStats = async (req: Request, res: Response) => {
 export const getDeliveryPartners = async (req: Request, res: Response) => {
   const partners = await prisma.deliveryPartner.findMany({
     orderBy: { createdAt: "desc" },
+    omit: { password: true },
   });
   res.json({ partners });
 };
@@ -66,6 +67,7 @@ export const createDeliveryPartner = async (req: Request, res: Response) => {
       phone,
       vehicleType,
     },
+    omit: { password: true },
   });
 
   res.status(201).json({ partner });
@@ -85,6 +87,7 @@ export const updateDeliveryPartner = async (req: Request, res: Response) => {
     const partner = await prisma.deliveryPartner.update({
       where: { id: req.params.id as string },
       data,
+      omit: { password: true },
     });
     res.json({ partner });
   } catch (error) {
@@ -103,6 +106,10 @@ export const assignDeliveryPartner = async (req: Request, res: Response) => {
   const partner = await prisma.deliveryPartner.findUnique({
     where: { id: partnerId },
   });
+
+  if (!order || !partner || !partner.isActive) {
+    return res.status(404).json({ message: "Order or active partner not found" });
+  }
 
   const otp = String(Math.floor(100000 + Math.random() * 900000));
 

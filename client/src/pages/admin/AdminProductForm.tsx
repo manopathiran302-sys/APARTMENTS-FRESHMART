@@ -153,7 +153,7 @@ export default function AdminProductForm() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-zinc-700 mb-2">
-                  Price ($)
+                  Price (₹)
                 </label>
                 <input
                   required
@@ -169,7 +169,7 @@ export default function AdminProductForm() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-zinc-700 mb-2">
-                  Original Price ($) - Optional
+                  Original Price (₹) - Optional
                 </label>
                 <input
                   type="number"
@@ -237,6 +237,19 @@ export default function AdminProductForm() {
                     className="w-full px-4 py-2.5 rounded-lg border border-zinc-200 focus:border-app-green outline-none transition-all file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-app-orange file:text-white hover:file:bg-orange-600 cursor-pointer"
                   />
                 </div>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-zinc-700 mb-2">
+                  Or paste an image URL
+                </label>
+                <input
+                  type="url"
+                  value={formData.image}
+                  onChange={(e) =>
+                    setFormData({ ...formData, image: e.target.value })
+                  }
+                  className="w-full px-4 py-2.5 rounded-lg border border-zinc-200 focus:border-app-green outline-none"
+                />
               </div>
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-zinc-700 mb-2">

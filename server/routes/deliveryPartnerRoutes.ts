@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  cancelDelivery,
   completeDelivery,
   getDeliveryDetail,
   getMyDeliveries,
@@ -32,6 +33,12 @@ deliveryPartnerRouter.put(
   "/my-deliveries/:id/location",
   deliveryAuth,
   updateLocation,
+);
+
+deliveryPartnerRouter.put(
+  "/my-deliveries/:id/cancel",
+  deliveryAuth,
+  cancelDelivery,
 );
 
 export default deliveryPartnerRouter;

@@ -1,12 +1,25 @@
 import { prisma } from "./config/prisma.js";
+import bcrypt from "bcrypt";
 import { Prisma } from "./generated/prisma/client.js";
 
 // To add dummy files to database
 const seedDB = async () => {
   try {
-    // Delete all other products in the DB
-    await prisma.product.deleteMany({});
-    console.log("Cleared existing products");
+    // Create the admin account so nobody else can claim that email first
+    const email = process.env.ADMIN_EMAILS?.split(",")[0]?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+    if (email && password) {
+      await prisma.user.upsert({
+        where: { email },
+        update: {},
+        create: { name: "Admin", email, password: await bcrypt.hash(password, 10) },
+      });
+    }
+
+    if ((await prisma.product.count()) > 0) {
+      console.log("Products already exist, skipping seed");
+      process.exit(0);
+    }
 
     const products: Prisma.ProductCreateManyInput[] = [
       {
@@ -20,8 +33,8 @@ const seedDB = async () => {
         unit: "100g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Organic Quinoa 500g",
@@ -34,8 +47,8 @@ const seedDB = async () => {
         unit: "500g",
         stock: 100,
         isOrganic: true,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Brown Bread 400g",
@@ -48,8 +61,8 @@ const seedDB = async () => {
         unit: "400g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Barley 1kg",
@@ -62,8 +75,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Knorr Cup Soup 70g",
@@ -76,8 +89,8 @@ const seedDB = async () => {
         unit: "70g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Maggi Noodles 280g",
@@ -90,8 +103,8 @@ const seedDB = async () => {
         unit: "280g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Sprite 1.5L",
@@ -104,8 +117,8 @@ const seedDB = async () => {
         unit: "1.5L",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Carrot 500g",
@@ -119,8 +132,8 @@ const seedDB = async () => {
         unit: "500g",
         stock: 100,
         isOrganic: true,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Coca-Cola 1.5L",
@@ -133,8 +146,8 @@ const seedDB = async () => {
         unit: "1.5L",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Brown Rice 1kg",
@@ -147,8 +160,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Eggs 12 pcs",
@@ -162,8 +175,8 @@ const seedDB = async () => {
         unit: "12pcs",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Banana 1 kg",
@@ -177,8 +190,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Basmati Rice 5kg",
@@ -191,8 +204,8 @@ const seedDB = async () => {
         unit: "5kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Onion 500g",
@@ -205,8 +218,8 @@ const seedDB = async () => {
         unit: "500g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "7 Up 1.5L",
@@ -219,8 +232,8 @@ const seedDB = async () => {
         unit: "1.5L",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Spinach 500g",
@@ -234,8 +247,8 @@ const seedDB = async () => {
         unit: "500g",
         stock: 100,
         isOrganic: true,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Orange 1 kg",
@@ -249,8 +262,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Wheat Flour 5kg",
@@ -263,8 +276,8 @@ const seedDB = async () => {
         unit: "5kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Grapes 500g",
@@ -278,8 +291,8 @@ const seedDB = async () => {
         unit: "500g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Fanta 1.5L",
@@ -292,8 +305,8 @@ const seedDB = async () => {
         unit: "1.5L",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Paneer 200g",
@@ -307,8 +320,8 @@ const seedDB = async () => {
         unit: "200g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Mango 1 kg",
@@ -322,8 +335,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Tomato 1 kg",
@@ -337,8 +350,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: true,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Potato 500g",
@@ -352,8 +365,8 @@ const seedDB = async () => {
         unit: "500g",
         stock: 100,
         isOrganic: true,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Cheese 200g",
@@ -367,8 +380,8 @@ const seedDB = async () => {
         unit: "200g",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Amul Milk 1L",
@@ -381,8 +394,8 @@ const seedDB = async () => {
         unit: "1L",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
       {
         name: "Apple 1 kg",
@@ -395,8 +408,8 @@ const seedDB = async () => {
         unit: "1kg",
         stock: 100,
         isOrganic: false,
-        rating: 4.5,
-        reviewCount: 12,
+        rating: 0,
+        reviewCount: 0,
       },
     ];
     // insert the data in database

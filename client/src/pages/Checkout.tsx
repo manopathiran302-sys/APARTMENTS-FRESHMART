@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CARD_ENABLED, TAX_RATE, deliveryFeeFor } from "../config/store";
 import type { Address } from "../types";
 import {
   ArrowLeft,
@@ -18,7 +19,7 @@ import { useAuth } from "../context/AuthContext";
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+  const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "₹";
 
   const { items, cartTotal, clearCart } = useCart();
   const { user } = useAuth();
@@ -38,10 +39,10 @@ const Checkout = () => {
     lng: 0,
   });
 
-  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [paymentMethod, setPaymentMethod] = useState(CARD_ENABLED ? "card" : "cash");
 
-  const deliveryFee = cartTotal > 20 ? 0 : 1.99;
-  const tax = cartTotal * 0.08;
+  const deliveryFee = deliveryFeeFor(cartTotal);
+  const tax = cartTotal * TAX_RATE;
   const total = cartTotal + deliveryFee + tax;
 
   const steps: { key: string; label: string; icon: typeof MapPinIcon }[] = [
@@ -71,7 +72,7 @@ const Checkout = () => {
       }
       clearCart();
       toast.success("Order placed successfully");
-      navigate(`/orders/${data.order.id}`);
+      navigate(`/order/${data.order.id}`);
     } catch (error: any) {
       toast.error(error.response?.data?.message || error.message);
     } finally {
@@ -81,8 +82,8 @@ const Checkout = () => {
   };
 
   // Populate address from user's default address
-  useState(() => {
-    if (user?.addresses.length) {
+  useEffect(() => {
+    if (user?.addresses?.length) {
       const defaultAddr =
         user.addresses.find((a) => a.isDefault) || user.addresses[0];
       setAddress({
@@ -97,7 +98,7 @@ const Checkout = () => {
         lng: defaultAddr?.lng || 0,
       });
     }
-  });
+  }, [user]);
 
   if (items.length === 0) {
     return (

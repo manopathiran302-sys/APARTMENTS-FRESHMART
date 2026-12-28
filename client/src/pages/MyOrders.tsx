@@ -9,7 +9,7 @@ import api from "../config/api";
 import toast from "react-hot-toast";
 
 const MyOrders = () => {
-  // const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+  // const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "₹";
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,7 +145,7 @@ const MyOrders = () => {
                     {order.items.length} items
                   </span>
                   <span className="font-semibold text-app-green">
-                    ${order.total.toFixed(2)}
+                    ₹{order.total.toFixed(2)}
                   </span>
                 </div>
               </Link>

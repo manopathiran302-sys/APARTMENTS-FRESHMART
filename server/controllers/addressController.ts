@@ -71,6 +71,11 @@ export const updateAddress = async (req: Request, res: Response) => {
     });
   }
 
+  const owned = await prisma.address.findFirst({
+    where: { id: req.params.id as string, userId: req.user!.id },
+  });
+  if (!owned) return res.status(404).json({ message: "Address not found" });
+
   if (isDefault) {
     await prisma.address.updateMany({
       where: { userId: req.user!.id },
@@ -109,7 +114,9 @@ export const updateAddress = async (req: Request, res: Response) => {
 // DELETE /api/addresses/:id
 export const deleteAddress = async (req: Request, res: Response) => {
   try {
-    await prisma.address.delete({ where: { id: req.params.id as string } });
+    await prisma.address.deleteMany({
+      where: { id: req.params.id as string, userId: req.user!.id },
+    });
   } catch (error: any) {
     console.log(error.message);
   }

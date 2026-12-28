@@ -3,7 +3,7 @@ import { createTransport } from "nodemailer";
 // Create a transporter using SMTP
 const transporter = createTransport({
   host: "smtp-relay.brevo.com",
-  port: 587,
+  port: Number(process.env.SMTP_PORT || 2525),
 
   auth: {
     user: process.env.SMTP_USER,
@@ -20,6 +20,10 @@ const sendEmail = async ({
   subject: string;
   body: string;
 }) => {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log("Email skipped: SMTP is not configured");
+    return null;
+  }
   const response = await transporter.sendMail({
     from: process.env.SENDER_EMAIL,
     to,

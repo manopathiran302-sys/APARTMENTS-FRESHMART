@@ -35,6 +35,7 @@ const Products = () => {
       if (maxPrice) params.set("maxPrice", maxPrice);
       params.set("page", String(page));
       params.set("limit", "12");
+      params.set("inStock", "true");
 
       const { data } = await api.get(`/products?${params.toString()}`);
       setProducts(data.products);
@@ -109,7 +110,7 @@ const Products = () => {
                   {activeCategory ? activeCategory.name : "All Products"}
                 </h1>
                 <p className="text-sm text-app-text-light mt-0.5">
-                  {products.length} products found
+                  {products.length} products shown
                 </p>
               </div>
 

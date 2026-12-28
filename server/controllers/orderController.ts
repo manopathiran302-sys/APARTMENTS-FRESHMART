@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
-import { inngest } from "../inngest/index.js";
+import { sendEvent } from "../inngest/index.js";
+import { DELIVERY_FEE, FREE_DELIVERY_ABOVE, TAX_RATE } from "../config/pricing.js";
 import Stripe from "stripe";
 
 // Create order
@@ -8,9 +9,21 @@ import Stripe from "stripe";
 export const createOrder = async (req: Request, res: Response) => {
   const { items, shippingAddress, paymentMethod } = req.body;
 
-  // Check if order items are empty
-  if (!items || items.length === 0) {
-    return res.status(400).json({ message: "No order items" });
+  if (
+    !Array.isArray(items) ||
+    items.length === 0 ||
+    !items.every((i: any) => Number.isInteger(i.quantity) && i.quantity > 0)
+  ) {
+    return res.status(400).json({ message: "Invalid order items" });
+  }
+  if (!shippingAddress?.address || !shippingAddress?.city) {
+    return res.status(400).json({ message: "Delivery address is required" });
+  }
+  if (!["cash", "card"].includes(paymentMethod)) {
+    return res.status(400).json({ message: "Invalid payment method" });
+  }
+  if (paymentMethod === "card" && !process.env.STRIPE_SECRET_KEY) {
+    return res.status(400).json({ message: "Card payments are not enabled" });
   }
 
   //   Look up actual prices from the database
@@ -25,7 +38,7 @@ export const createOrder = async (req: Request, res: Response) => {
   for (const item of items) {
     const product = productMap[item.product];
     if (!product || (product.stock ?? 0) < item.quantity) {
-      return res.status(404).json({ message: "Product out of stock" });
+      return res.status(400).json({ message: "Product out of stock" });
     }
   }
 
@@ -49,8 +62,9 @@ export const createOrder = async (req: Request, res: Response) => {
     (sum: number, item: any) => sum + item.price * item.quantity,
     0,
   );
-  const deliveryFee = subtotal > 20 ? 0 : 1.99;
-  const tax = Math.round(subtotal * 0.08 * 100) / 100;
+  const deliveryFee =
+    FREE_DELIVERY_ABOVE > 0 && subtotal > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
+  const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
   const total = Math.round((subtotal + deliveryFee + tax) * 100) / 100;
 
   //   create new order
@@ -79,12 +93,12 @@ export const createOrder = async (req: Request, res: Response) => {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
     // create session
     const session = await stripe.checkout.sessions.create({
-      success_url: `${req.headers.origin}/orders?clearCart=true`,
-      cancel_url: `${req.headers.origin}/checkout`,
+      success_url: `${process.env.CLIENT_URL || req.headers.origin}/orders?clearCart=true`,
+      cancel_url: `${process.env.CLIENT_URL || req.headers.origin}/checkout`,
       line_items: [
         {
           price_data: {
-            currency: "usd",
+            currency: "inr",
             product_data: {
               name: "Payment Groceries",
             },
@@ -98,32 +112,22 @@ export const createOrder = async (req: Request, res: Response) => {
     });
     return res.json({url:session.url})
   }
-  //  if cash
-  res.json({ order }); // send order back to frontend
+  // Cash order: reduce stock, then respond
+  await prisma.$transaction(
+    orderItems.map((item: any) =>
+      prisma.product.update({
+        where: { id: item.product },
+        data: { stock: { decrement: item.quantity } },
+      }),
+    ),
+  );
+  res.json({ order });
 
-  //   Decrease stock
   for (const item of orderItems) {
-    await prisma.product.update({
-      where: { id: item.product },
-      data: { stock: { decrement: item.quantity } },
-    });
-  }
-
-  // Inngest
-  // Send stock update events for each product in the order
-  for (const item of orderItems) {
-    await inngest.send({
-      name: "inventory/stock.updated",
-      data: { productId: item.product },
-    });
+    await sendEvent("inventory/stock.updated", { productId: item.product });
   }
   // auto assign the rider after 5 minutes
-  await inngest.send({
-    name: "order/placed",
-    data: {
-      orderId: order.id,
-    },
-  });
+  await sendEvent("order/placed", { orderId: order.id });
 };
 
 // Get user's orders
@@ -174,6 +178,10 @@ export const getSingleOrder = async (req: Request, res: Response) => {
 // PUT /api/orders/:id/status
 export const updateOrderStatus = async (req: Request, res: Response) => {
   const { status, note } = req.body;
+  const allowed = ["Placed", "Confirmed", "Assigned", "Packed", "Out for Delivery", "Delivered", "Cancelled"];
+  if (!allowed.includes(status)) {
+    return res.status(400).json({ message: "Invalid status" });
+  }
 
   const order = await prisma.order.findUnique({
     where: { id: req.params.id as string },

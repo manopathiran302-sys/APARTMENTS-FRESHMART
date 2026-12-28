@@ -5,8 +5,7 @@ import { prisma } from "../config/prisma.js";
 export const getFlashDeals = async (req: Request, res: Response) => {
   const products = await prisma.product.findMany({
     where: { stock: { gt: 0 } },
-    orderBy: { originalPrice: "desc" },
-  });
+    });
 
   const productsWithDiscount = products.map((p: any) => {
     const discount =
@@ -15,16 +14,26 @@ export const getFlashDeals = async (req: Request, res: Response) => {
         : 0;
     return { ...p, discount };
   });
-  res.json({ products: productsWithDiscount.slice(0, 8) });
+  res.json({
+    products: productsWithDiscount
+      .filter((p: any) => p.discount > 0)
+      .sort((a: any, b: any) => b.discount - a.discount)
+      .slice(0, 8),
+  });
 };
 
 // GET /api/products
 export const getProducts = async (req: Request, res: Response) => {
-  const { category, search, minPrice, maxPrice, sort } = req.query;
+  const { category, search, minPrice, maxPrice, sort, organic, inStock } =
+    req.query;
+  const limit = Math.min(Number(req.query.limit) || 0, 100);
+  const page = Math.max(Number(req.query.page) || 1, 1);
 
   const where: any = {};
   if (category && category !== "all") where.category = category as string;
   if (search) where.name = { contains: search as string, mode: "insensitive" };
+  if (organic === "true") where.isOrganic = true;
+  if (inStock === "true") where.stock = { gt: 0 };
   if (minPrice || maxPrice) {
     where.price = {};
     if (minPrice) where.price.gte = Number(minPrice);
@@ -32,11 +41,18 @@ export const getProducts = async (req: Request, res: Response) => {
   }
 
   const orderBy: any = {};
-  if (sort === "price-low") orderBy.price = "asc";
-  else if (sort === "price-high") orderBy.price = "desc";
+  if (sort === "price_asc") orderBy.price = "asc";
+  else if (sort === "price_desc") orderBy.price = "desc";
+  else if (sort === "rating") orderBy.rating = "desc";
+  else if (sort === "name") orderBy.name = "asc";
   else orderBy.createdAt = "desc";
 
-  const products = await prisma.product.findMany({ where, orderBy });
+  const products = await prisma.product.findMany({
+    where,
+    orderBy,
+    ...(limit ? { take: limit, skip: (page - 1) * limit } : {}),
+  });
+  const total = await prisma.product.count({ where });
 
   const productsWithDiscount = products.map((p: any) => {
     const discount =
@@ -47,7 +63,11 @@ export const getProducts = async (req: Request, res: Response) => {
     // discount: 20   // ← new field added
     return { ...p, discount };
   });
-  res.json({ products: productsWithDiscount });
+  res.json({
+    products: productsWithDiscount,
+    total,
+    pages: limit ? Math.ceil(total / limit) : 1,
+  });
 };
 
 // GET /api/products/:id

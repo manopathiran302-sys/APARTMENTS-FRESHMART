@@ -38,6 +38,10 @@ app.use("/api/auth", authRouter);
 app.use("/api/products", productRouter);
 app.use("/api/upload", uploadRouter);
 app.use("/api/orders", orderRouter);
+<<<<<<< HEAD
+=======
+// Background jobs run only when Inngest is configured
+>>>>>>> 461909f (Add my changes)
 if (process.env.INNGEST_SIGNING_KEY) {
   app.use("/api/inngest", serve({ client: inngest, functions }));
 }

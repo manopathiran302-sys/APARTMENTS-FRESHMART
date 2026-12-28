@@ -39,6 +39,7 @@ export const handleChat = async (
 
     // Active Gemini models
     const modelsToTry = [
+      ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
       "gemini-3.5-flash-lite",
       "gemini-3.5-flash",
       "gemini-3.8-flash",

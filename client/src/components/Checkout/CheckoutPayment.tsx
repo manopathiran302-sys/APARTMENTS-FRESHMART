@@ -1,4 +1,5 @@
 import { ChevronRightIcon, CreditCardIcon } from "lucide-react";
+import { CARD_ENABLED } from "../../config/store";
 import type { Dispatch, SetStateAction } from "react";
 
 interface CheckoutPaymentProps {
@@ -17,7 +18,7 @@ export default function CheckoutPayment({ setStep, paymentMethod, setPaymentMeth
                 {[
                     { value: "card", label: "Credit / Debit Card", desc: "Pay securely with your card" },
                     { value: "cash", label: "Cash on Delivery", desc: "Pay when you receive" },
-                ].map((method) => (
+                ].filter((m) => CARD_ENABLED || m.value !== "card").map((method) => (
                     <label key={method.value} className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all ${paymentMethod === method.value ? "border-app-green bg-app-cream" : "border-app-border hover:border-app-green-lighter"}`}>
                         <input type="radio" name="payment" value={method.value} checked={paymentMethod === method.value} onChange={(e) => setPaymentMethod(e.target.value)} className="size-4 text-app-green" />
                         <div>

@@ -76,12 +76,13 @@ const Addresses = () => {
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     try {
-      const coords = await getLocation();
+      const coords = await getLocation(0).catch(() => ({ lat: 0, lng: 0 }));
       const payload = { ...form, ...coords };
 
       if (editingId) {
         const { data } = await api.put(`/addresses/${editingId}`, payload);
         setAddresses(data.addresses);
+        updateUser({ addresses: data.addresses });
         toast.success("Address updated!");
       } else {
         const { data } = await api.post("/addresses", payload);

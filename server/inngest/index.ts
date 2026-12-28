@@ -7,6 +7,16 @@ const LOW_STOCK_THRESHOLD = 10;
 // Create a client to send and receive events
 export const inngest = new Inngest({ id: "grocery-delivery" });
 
+// Never let a background-job failure break an order
+export const sendEvent = async (name: string, data: Record<string, unknown>) => {
+  if (!process.env.INNGEST_EVENT_KEY) return;
+  try {
+    await inngest.send({ name, data });
+  } catch (error: any) {
+    console.log("Inngest send failed:", error.message);
+  }
+};
+
 // Low Stock alert to admin email
 const checkLowStock = inngest.createFunction(
   {
@@ -138,8 +148,8 @@ const sendMonthlyOffers = inngest.createFunction(
                                                             ${p.name}
                                                         </p>
                                                         <p style="margin: 4px 0 0; font-size: 15px; font-weight: 700; color: #16a34a;">
-                                                            $${p.price.toFixed(2)}
-                                                            ${p.originalPrice > p.price ? `<span style="font-size: 11px; color: #9ca3af; text-decoration: line-through; margin-left: 4px;">$${p.originalPrice.toFixed(2)}</span>` : ""}
+                                                            ₹${p.price.toFixed(2)}
+                                                            ${p.originalPrice > p.price ? `<span style="font-size: 11px; color: #9ca3af; text-decoration: line-through; margin-left: 4px;">₹${p.originalPrice.toFixed(2)}</span>` : ""}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -222,8 +232,7 @@ const autoAssignRider = inngest.createFunction(
 
       history.push({
         status: "Assigned",
-        note: `Auto-
-        assigned to ${availableRider.name}`,
+        note: `Auto-assigned to ${availableRider.name}`,
         timestamp: new Date(),
       });
       await prisma.order.update({

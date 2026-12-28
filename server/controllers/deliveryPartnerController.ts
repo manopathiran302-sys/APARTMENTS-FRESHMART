@@ -61,6 +61,7 @@ export const getMyDeliveries = async (req: Request, res: Response) => {
 
   const orders = await prisma.order.findMany({
     where,
+    omit: { deliveryOtp: true },
     include: { user: { select: { name: true, email: true, phone: true } } },
     orderBy: { createdAt: "desc" },
   });
@@ -73,6 +74,7 @@ export const getMyDeliveries = async (req: Request, res: Response) => {
 export const getDeliveryDetail = async (req: Request, res: Response) => {
   const order = await prisma.order.findFirst({
     where: { id: req.params.id as string, deliveryPartnerId: req.partner!.id }, // ← must belong to THIS rider
+    omit: { deliveryOtp: true },
     include: { user: { select: { name: true, email: true, phone: true } } },
   });
 
@@ -95,7 +97,7 @@ export const completeDelivery = async (req: Request, res: Response) => {
   }
 
   if (order.deliveryOtp !== otp) {
-    return res.status(500).json({ message: "Invalid OTP" });
+    return res.status(400).json({ message: "Invalid OTP" });
   }
 
   const history = order.statusHistory as any[];
@@ -111,7 +113,7 @@ export const completeDelivery = async (req: Request, res: Response) => {
     data: { status: "Delivered", statusHistory: history, deliveryOtp: "" },
   });
 
-  res.json({ order: updatedOrder, message: "Delivery completed successfully" });
+  res.json({ order: { ...updatedOrder, deliveryOtp: "" }, message: "Delivery completed successfully" });
 };
 
 // Cancel delivery
@@ -122,6 +124,8 @@ export const cancelDelivery = async (req: Request, res: Response) => {
   const order = await prisma.order.findFirst({
     where: { id: req.params.id as string, deliveryPartnerId: req.partner!.id },
   });
+
+  if (!order) return res.status(404).json({ message: "Delivery not found" });
 
   if (order!.status === "Delivered") {
     return res.status(400).json({ message: "Cannot cancel a delivered order" });
@@ -140,7 +144,7 @@ export const cancelDelivery = async (req: Request, res: Response) => {
     data: { status: "Cancelled", statusHistory: history },
   });
 
-  res.json({ order: updatedOrder, message: "Delivered cancelled" });
+  res.json({ order: { ...updatedOrder, deliveryOtp: "" }, message: "Delivered cancelled" });
 };
 
 // Update order status
@@ -157,6 +161,8 @@ export const updateDeliveryStatus = async (req: Request, res: Response) => {
     where: { id: req.params.id as string, deliveryPartnerId: req.partner!.id },
   });
 
+  if (!order) return res.status(404).json({ message: "Delivery not found" });
+
   const history = order!.statusHistory as any[];
 
   history.push({
@@ -170,7 +176,7 @@ export const updateDeliveryStatus = async (req: Request, res: Response) => {
     data: { status, statusHistory: history },
   });
 
-  res.json({ order: updatedOrder });
+  res.json({ order: { ...updatedOrder, deliveryOtp: "" } });
 };
 
 // Update live location
@@ -184,6 +190,8 @@ export const updateLocation = async (req: Request, res: Response) => {
       status: { in: ["Assigned", "Packed", "Out for Delivery"] },
     },
   });
+
+  if (!order) return res.status(404).json({ message: "Delivery not found" });
 
   await prisma.order.update({
     where: { id: order!.id },

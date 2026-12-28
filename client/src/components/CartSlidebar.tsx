@@ -10,8 +10,10 @@ import {
   XIcon,
 } from "lucide-react";
 
+import { FREE_DELIVERY_ABOVE, deliveryFeeFor } from "../config/store";
+
 const CartSlidebar = () => {
-  const currency = import.meta.env.VITE_CURRENCY_SYMBOL;
+  const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "₹";
 
   const {
     items,
@@ -27,7 +29,7 @@ const CartSlidebar = () => {
 
   if (!isCartOpen) return null;
 
-  const deliveryFee = cartTotal > 20 ? 0 : 1.99;
+  const deliveryFee = deliveryFeeFor(cartTotal);
   const grandTotal = cartTotal + deliveryFee;
 
   return (
@@ -145,9 +147,9 @@ const CartSlidebar = () => {
               </span>
             </div>
 
-            {deliveryFee > 0 && (
+            {deliveryFee > 0 && FREE_DELIVERY_ABOVE > 0 && (
               <p className="text-xs text-app-text-light text-center">
-                Free delivery on orders over {currency}20!
+                Free delivery on orders over {currency}{FREE_DELIVERY_ABOVE}!
               </p>
             )}
 
